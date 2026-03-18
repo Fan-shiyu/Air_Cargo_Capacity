@@ -1,4 +1,4 @@
-# Rotate Data Engineering Case
+# Air Cargo Capacity Data Pipeline & Dashboard
 [![Streamlit App](https://img.shields.io/badge/Streamlit_App-Live-orange?logo=streamlit&logoColor=white)](https://aircargocapacity.streamlit.app/)
 
 ## Overview
