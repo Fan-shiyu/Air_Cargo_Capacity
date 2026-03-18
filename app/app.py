@@ -16,9 +16,10 @@ DATA_PATHS = {
     "flight_capacity_valid": OUTPUT_DIR / "flight_capacity_valid",
     "route_day_capacity": OUTPUT_DIR / "route_day_capacity",
     "route_capacity_summary": OUTPUT_DIR / "route_capacity_summary",
-    "quality_report": OUTPUT_DIR / "quality_report",
-    "capacity_data_quality_report": OUTPUT_DIR / "capacity_data_quality_report",
 }
+
+QUALITY_REPORT_PRIMARY_PATH = OUTPUT_DIR / "capacity_data_quality_report"
+QUALITY_REPORT_FALLBACK_PATH = OUTPUT_DIR / "quality_report"
 
 
 def format_number(value: float | int | None, decimals: int = 0) -> str:
@@ -63,6 +64,18 @@ def read_parquet_if_exists(path: Path) -> Optional[pd.DataFrame]:
     except Exception as exc:
         st.warning(f"Could not read `{path}`: {exc}")
         return None
+
+
+def load_quality_report_with_fallback() -> tuple[pd.DataFrame, str, bool]:
+    primary_df = read_parquet_if_exists(QUALITY_REPORT_PRIMARY_PATH)
+    if primary_df is not None:
+        return primary_df, "capacity_data_quality_report", True
+
+    fallback_df = read_parquet_if_exists(QUALITY_REPORT_FALLBACK_PATH)
+    if fallback_df is not None:
+        return fallback_df, "quality_report", True
+
+    return pd.DataFrame(), "capacity_data_quality_report", False
 
 
 def prepare_flight_capacity(df: pd.DataFrame) -> pd.DataFrame:
@@ -186,8 +199,7 @@ def load_data() -> Dict[str, Optional[pd.DataFrame]]:
     flight_capacity_valid = read_parquet_if_exists(DATA_PATHS["flight_capacity_valid"])
     route_day_capacity = read_parquet_if_exists(DATA_PATHS["route_day_capacity"])
     route_capacity_summary = read_parquet_if_exists(DATA_PATHS["route_capacity_summary"])
-    quality_report = read_parquet_if_exists(DATA_PATHS["quality_report"])
-    capacity_data_quality_report = read_parquet_if_exists(DATA_PATHS["capacity_data_quality_report"])
+    quality_report, quality_report_source, quality_report_loaded = load_quality_report_with_fallback()
 
     if flight_capacity_valid is not None:
         flight_capacity_valid = prepare_flight_capacity(flight_capacity_valid)
@@ -212,10 +224,10 @@ def load_data() -> Dict[str, Optional[pd.DataFrame]]:
         "flight_capacity_valid": flight_capacity_valid,
         "route_day_capacity": route_day_capacity,
         "route_capacity_summary": route_capacity_summary,
-        "quality_report": quality_report if quality_report is not None else pd.DataFrame(),
-        "capacity_data_quality_report": (
-            capacity_data_quality_report if capacity_data_quality_report is not None else pd.DataFrame()
-        ),
+        "quality_report": quality_report,
+        "capacity_data_quality_report": quality_report,
+        "quality_report_source": quality_report_source,
+        "quality_report_loaded": quality_report_loaded,
     }
 
 
@@ -286,7 +298,7 @@ def render_overview(
         elif not quality_report.empty:
             st.dataframe(quality_report, use_container_width=True)
         else:
-            st.info("No quality report dataset was found.")
+            st.warning("No data quality report dataset was found. Expected `output/capacity_data_quality_report` or `output/quality_report`.")
 
     if not route_capacity_summary.empty:
         st.subheader("Top Route Snapshot")
@@ -540,6 +552,8 @@ def main() -> None:
     route_capacity_summary = datasets["route_capacity_summary"]
     quality_report = datasets["quality_report"]
     capacity_data_quality_report = datasets["capacity_data_quality_report"]
+    quality_report_source = datasets["quality_report_source"]
+    quality_report_loaded = datasets["quality_report_loaded"]
 
     st.sidebar.title("Navigation")
     page = st.sidebar.radio(
@@ -551,6 +565,9 @@ def main() -> None:
     for dataset_name, path in DATA_PATHS.items():
         status = "Loaded" if path.exists() else "Missing"
         st.sidebar.caption(f"{dataset_name}: {status}")
+    quality_status = "Loaded" if quality_report_loaded else "Missing"
+    quality_label = f"{quality_report_source} (quality report)"
+    st.sidebar.caption(f"{quality_label}: {quality_status}")
 
     if page == "Overview":
         render_overview(
