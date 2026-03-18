@@ -33,13 +33,6 @@ def format_route(origin: object, destination: object) -> str:
     return f"{origin_value} to {destination_value}"
 
 
-def render_key_findings_placeholder(page_name: str) -> None:
-    st.markdown("### Key Findings")
-    st.info(
-        f"Use this space during your presentation to summarize the 2-3 most important insights from the **{page_name}** page."
-    )
-
-
 def render_kpi_card(title: str, value: str, help_text: str) -> None:
     st.metric(title, value)
     st.caption(help_text)
@@ -278,8 +271,6 @@ def render_overview(
     with col5:
         render_kpi_card("Aircraft Types", format_number(kpis["distinct_aircraft_types"]), "Distinct aircraft equipment codes contributing capacity.")
 
-    render_key_findings_placeholder("Overview")
-
     with st.expander("Data Quality / Assumptions"):
         st.markdown(
             """
@@ -347,8 +338,6 @@ def render_route_analysis(route_capacity_summary: pd.DataFrame) -> None:
     if filtered_df.empty:
         st.info("No routes match the selected filters.")
         return
-
-    render_key_findings_placeholder("Route Analysis")
 
     top_payload = filtered_df.nlargest(top_n, "total_payload_capacity")
     top_volume = filtered_df.nlargest(top_n, "total_volume_capacity")
@@ -439,8 +428,6 @@ def render_time_trends(route_day_capacity: pd.DataFrame) -> None:
         st.info("No daily trend data is available for the selected date range.")
         return
 
-    render_key_findings_placeholder("Time Trends")
-
     st.subheader("Daily Payload Capacity")
     fig_payload = px.line(
         daily_df,
@@ -508,8 +495,6 @@ def render_aircraft_analysis(flight_capacity_valid: pd.DataFrame) -> None:
     top_payload = aircraft_df.nlargest(top_n, "total_payload_capacity")
     top_volume = aircraft_df.nlargest(top_n, "total_volume_capacity")
     aircraft_table_df = aircraft_df.sort_values(sort_metric, ascending=False)
-
-    render_key_findings_placeholder("Aircraft Analysis")
 
     col1, col2 = st.columns(2)
     with col1:
