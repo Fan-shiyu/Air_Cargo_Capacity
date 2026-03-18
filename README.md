@@ -1,4 +1,5 @@
 # Rotate Data Engineering Case
+[![Streamlit App](https://img.shields.io/badge/Streamlit_App-Live-orange?logo=streamlit&logoColor=white)](https://aircargocapacity.streamlit.app/)
 
 ## Overview
 
