@@ -1,5 +1,15 @@
-# Air Cargo Capacity Data Pipeline & Dashboard
+# ✈️ Air Cargo Capacity Data Pipeline & Dashboard
+
 [![Streamlit App](https://img.shields.io/badge/Streamlit_App-Live-orange?logo=streamlit&logoColor=white)](https://aircargocapacity.streamlit.app/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-Live-green?logo=fastapi&logoColor=white)](https://web-production-5b39c.up.railway.app/docs)
+
+## 🔗 Live Deployments
+
+| Product | URL |
+|---|---|
+| 📊 Streamlit Dashboard | https://aircargocapacity.streamlit.app |
+| ⚡ FastAPI Endpoint | https://web-production-5b39c.up.railway.app/capacity |
+| 📖 API Docs (Swagger UI) | https://web-production-5b39c.up.railway.app/docs |
 
 ## Overview
 
@@ -20,6 +30,7 @@ rotate-case/
 │   └── requirements.txt
 ├── app/
 │   └── app.py
+│   └── requirements.txt
 ├── data/
 │   ├── raw/
 │   └── README.md
@@ -71,21 +82,43 @@ The dashboard reads the processed Parquet outputs from `output/`.
 
 ## API Endpoint
 
-A small **FastAPI** service in `api/` exposes route-level capacity from the `route_day_capacity` Parquet data. It is intended for deployment on **Railway** (see root `Procfile`).
+A small **FastAPI** service in `api/` exposes route-level capacity from the `route_day_capacity` Parquet data. Deployed on **Railway**, backed by **AWS S3**.
+
+### Live URL
+```
+https://web-production-5b39c.up.railway.app
+```
+
+### Endpoints
 
 - **GET `/health`** — Returns `{"status": "ok"}` for load balancers and Railway health checks.
 - **GET `/capacity`** — Query daily aggregates for an origin–destination pair.
-  - **Query parameters:** `origin` and `destination` (3-letter IATA codes; case-insensitive; validated and normalized to uppercase for filtering).
-  - **Response:** JSON array of objects with `date`, `total_payload_kg`, `total_volume_m3`, and `num_flights`.
-  - **404** if no rows match the route.
+  - **Query parameters:** `origin` and `destination` (3-letter IATA codes; case-insensitive)
+  - **Response:** JSON array of objects with `date`, `total_payload_kg`, `total_volume_m3`, and `num_flights`
+  - **404** if no rows match the route
 
-**Example request**
+### Routes Examples in Dataset
+
+| Origin | Destination | Route |
+|--------|-------------|-------|
+| GMP | CJU | Seoul → Jeju |
+| CJU | GMP | Jeju → Seoul |
+| ICN | NAN | Seoul → Fiji |
+| NAN | NAN | Fiji → Fiji |
+| DXB | NAN | Dubai → Fiji |
+| HND | CTS | Tokyo → Sapporo |
+| JFK | LHR | New York → London |
+| CTS | HND | Sapporo → Tokyo |
+| HND | FUK | Tokyo → Fukuoka |
+| HND | OKA | Tokyo → Okinawa |
+
+### Example Request
 
 ```http
-GET /capacity?origin=AMS&destination=JFK
+GET /capacity?origin=JFK&destination=LHR
 ```
 
-**Example response** (shape only — `date` and numeric fields come from your actual `route_day_capacity` data, e.g. `2022-10-08`, not from this snippet.)
+### Example Response
 
 ```json
 [
@@ -98,24 +131,18 @@ GET /capacity?origin=AMS&destination=JFK
 ]
 ```
 
-**Data loading**
-
-- Parquet files produced by `src/q2_capacity.py` use column names `total_payload_capacity`, `total_volume_capacity`, and `number_of_flights`. The API maps these to `total_payload_kg`, `total_volume_m3`, and `num_flights` in JSON responses.
-- If `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, and `AWS_BUCKET_NAME` are set (e.g. in Railway or a local `.env`), the app loads `part-00000.parquet` from the configured S3 bucket at startup.
-- Otherwise it loads from the local path `output/route_day_capacity` (same Parquet as the pipelines). The table is read **once at startup**, not on every request.
-
-**Run locally**
+### Run Locally
 
 ```bash
 pip install -r api/requirements.txt
 uvicorn api.api:app --reload --host 127.0.0.1 --port 8000
 ```
 
-Copy `.env.example` to `.env` and add your AWS credentials if you want to test against S3; omit them to use the local `output/` Parquet.
+Copy `.env.example` to `.env` and add your AWS credentials to test against S3, or omit them to use the local `output/` Parquet as fallback.
 
-**Deployment**
+### Deployment
 
-The API is deployed on **Railway** using the root `Procfile` and environment variables for AWS (and `PORT` provided by Railway).
+Deployed on **Railway** using the root `Procfile`. Data is stored on **AWS S3** (`eu-north-1`). Environment variables for AWS credentials are configured in Railway's dashboard.
 
 ## Setup
 
