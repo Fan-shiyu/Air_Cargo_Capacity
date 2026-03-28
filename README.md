@@ -1,4 +1,4 @@
-# ✈️ Air Cargo Capacity Data Pipeline & Dashboard
+# Air Cargo Capacity Data Pipeline & Dashboard
 
 [![Streamlit App](https://img.shields.io/badge/Streamlit_App-Live-orange?logo=streamlit&logoColor=white)](https://aircargocapacity.streamlit.app/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-Live-green?logo=fastapi&logoColor=white)](https://web-production-5b39c.up.railway.app/docs)
