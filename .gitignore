@@ -3,6 +3,7 @@ __pycache__/
 *.pyo
 *.pyd
 
+# Secrets — never commit real credentials. .env.example is tracked on purpose.
 .env
 .venv/
 .pyspark311/

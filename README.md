@@ -15,6 +15,9 @@ The project is organized to be easy to review, run locally, and adapt for furthe
 
 ```text
 rotate-case/
+├── api/
+│   ├── api.py
+│   └── requirements.txt
 ├── app/
 │   └── app.py
 ├── data/
@@ -25,6 +28,8 @@ rotate-case/
 │   ├── q1_pipeline.py
 │   ├── q2_capacity.py
 │   └── utils.py
+├── Procfile
+├── .env.example
 ├── requirements.txt
 ├── README.md
 └── .gitignore
@@ -63,6 +68,54 @@ Capacity in this project refers to **theoretical maximum aircraft capacity** bas
 - aircraft contribution analysis
 
 The dashboard reads the processed Parquet outputs from `output/`.
+
+## API Endpoint
+
+A small **FastAPI** service in `api/` exposes route-level capacity from the `route_day_capacity` Parquet data. It is intended for deployment on **Railway** (see root `Procfile`).
+
+- **GET `/health`** — Returns `{"status": "ok"}` for load balancers and Railway health checks.
+- **GET `/capacity`** — Query daily aggregates for an origin–destination pair.
+  - **Query parameters:** `origin` and `destination` (3-letter IATA codes; case-insensitive; validated and normalized to uppercase for filtering).
+  - **Response:** JSON array of objects with `date`, `total_payload_kg`, `total_volume_m3`, and `num_flights`.
+  - **404** if no rows match the route.
+
+**Example request**
+
+```http
+GET /capacity?origin=AMS&destination=JFK
+```
+
+**Example response** (shape only — `date` and numeric fields come from your actual `route_day_capacity` data, e.g. `2022-10-08`, not from this snippet.)
+
+```json
+[
+  {
+    "date": "2022-10-08",
+    "total_payload_kg": 166835.2,
+    "total_volume_m3": 173.5,
+    "num_flights": 2
+  }
+]
+```
+
+**Data loading**
+
+- Parquet files produced by `src/q2_capacity.py` use column names `total_payload_capacity`, `total_volume_capacity`, and `number_of_flights`. The API maps these to `total_payload_kg`, `total_volume_m3`, and `num_flights` in JSON responses.
+- If `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, and `AWS_BUCKET_NAME` are set (e.g. in Railway or a local `.env`), the app loads `part-00000.parquet` from the configured S3 bucket at startup.
+- Otherwise it loads from the local path `output/route_day_capacity` (same Parquet as the pipelines). The table is read **once at startup**, not on every request.
+
+**Run locally**
+
+```bash
+pip install -r api/requirements.txt
+uvicorn api.api:app --reload --host 127.0.0.1 --port 8000
+```
+
+Copy `.env.example` to `.env` and add your AWS credentials if you want to test against S3; omit them to use the local `output/` Parquet.
+
+**Deployment**
+
+The API is deployed on **Railway** using the root `Procfile` and environment variables for AWS (and `PORT` provided by Railway).
 
 ## Setup
 
